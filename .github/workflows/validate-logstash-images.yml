@@ -48,6 +48,26 @@ jobs:
             exit 1
           fi
 
+      - name: Check Logstash package availability
+        env:
+          ELASTIC_STACK_VERSION: ${{ matrix.version }}
+          VERSION_TYPE: ${{ matrix.type }}
+        run: |
+          if [[ "${VERSION_TYPE}" == "snapshot" ]]; then
+            base_url="https://snapshots.elastic.co/downloads/logstash"
+          else
+            base_url="https://artifacts.elastic.co/downloads/logstash"
+          fi
+          package_url="${base_url}/logstash-${ELASTIC_STACK_VERSION}-amd64.deb"
+          echo "Checking $package_url"
+
+          if curl -fsSIL -o /dev/null "$package_url"; then
+            echo "Package exists: $package_url"
+          else
+            echo "Package NOT found: $package_url"
+            exit 1
+          fi
+
       - name: Check Elasticsearch Docker image availability
         env:
           ELASTIC_STACK_VERSION: ${{ matrix.version }}
