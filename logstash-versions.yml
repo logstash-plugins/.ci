@@ -1,13 +1,12 @@
 # For all active streams track the latest 2 releases
 releases:
   8.current: "8.19.26"
-  9.previous: "9.4.9"
-  9.current: "9.5.7"
+  9.previous: "9.5.7"
+  9.current: "9.6.0"
 
 # Track the next patch snapshot for current and previous release tracks.
 snapshots:
   8.current: 8.19.27-SNAPSHOT
-  9.previous: "9.4.10-SNAPSHOT"
-  9.current: 9.5.8-SNAPSHOT
-  9.next: "9.6.0-SNAPSHOT"
+  9.previous: "9.5.8-SNAPSHOT"
+  9.current: 9.6.0-SNAPSHOT
   main: "9.7.0-SNAPSHOT"
