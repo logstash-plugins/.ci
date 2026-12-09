@@ -1,0 +1,42 @@
+name: Disabled Workflows Report
+
+# GitHub disables a workflow with a schedule trigger once a public repo goes
+# 60 days without activity, and a disabled workflow ignores every event.
+# Plugin unit-tests.yml carries the nightly cron next to the PR triggers, so
+# this catches plugins that have silently lost PR checks.
+
+on:
+  schedule:
+    - cron: '30 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    name: Report disabled plugin workflows
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v6
+
+      - name: Find disabled workflows
+        id: scan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/find-disabled-workflows.sh logstash-versions.yml
+
+      - name: Notify Slack
+        if: ${{ steps.scan.outputs.count != '0' && github.repository == 'logstash-plugins/.ci' }}
+        uses: elastic/oblt-actions/slack/send@v1
+        with:
+          bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
+          channel-id: '#logstash-plugin-ci'
+          message: ":warning: ${{ steps.scan.outputs.count }} plugin workflow(s) disabled for inactivity. They ignore push and pull_request until re-enabled. <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View report>"
+
+      - name: Fail when workflows are disabled or unchecked
+        if: ${{ steps.scan.outputs.count != '0' || steps.scan.outputs.errors != '0' }}
+        run: |
+          echo "::error::${{ steps.scan.outputs.count }} disabled, ${{ steps.scan.outputs.errors }} could not be checked. See the job summary."
+          exit 1
