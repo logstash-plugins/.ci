@@ -8,5 +8,5 @@ releases:
 snapshots:
   8.current: 8.19.27-SNAPSHOT
   9.previous: "9.5.8-SNAPSHOT"
-  9.current: 9.6.0-SNAPSHOT
+  9.current: 9.6.1-SNAPSHOT
   main: "9.7.0-SNAPSHOT"
