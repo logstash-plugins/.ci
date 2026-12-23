@@ -72,6 +72,35 @@ sources:
       - semverinc: patch
       - addsuffix: -SNAPSHOT
 
+  # 9.previous is pinned to its minor. Move this pattern when 9.previous moves to a new minor.
+  latest9PreviousRelease:
+    name: Get the latest published 9.previous Logstash release
+    kind: githubrelease
+    spec:
+      owner: elastic
+      repository: logstash
+      token: '{{ requiredEnv "UPDATECLI_GITHUB_TOKEN" }}'
+      versionfilter:
+        kind: semver
+        pattern: ">=9.5.0 <9.6.0"
+    transformers:
+      - trimprefix: v
+
+  next9PreviousPatch:
+    name: Get the next 9.previous patch version
+    kind: githubrelease
+    spec:
+      owner: elastic
+      repository: logstash
+      token: '{{ requiredEnv "UPDATECLI_GITHUB_TOKEN" }}'
+      versionfilter:
+        kind: semver
+        pattern: ">=9.5.0 <9.6.0"
+    transformers:
+      - trimprefix: v
+      - semverinc: patch
+      - addsuffix: -SNAPSHOT
+
   main:
     name: Get the main edge version from the artifacts API
     kind: http
@@ -82,12 +111,36 @@ sources:
       - trimsuffix: "\r"
       - addsuffix: -SNAPSHOT
 
+conditions:
+  # Only move a snapshot track once its Docker image is published. Other targets set disableconditions.
+  snapshot8Image:
+    name: Check the 8.current snapshot Docker image exists
+    kind: dockerimage
+    sourceid: next8Patch
+    spec:
+      image: docker.elastic.co/logstash/logstash
+
+  snapshot9Image:
+    name: Check the 9.current snapshot Docker image exists
+    kind: dockerimage
+    sourceid: next9Patch
+    spec:
+      image: docker.elastic.co/logstash/logstash
+
+  snapshot9PreviousImage:
+    name: Check the 9.previous snapshot Docker image exists
+    kind: dockerimage
+    sourceid: next9PreviousPatch
+    spec:
+      image: docker.elastic.co/logstash/logstash
+
 targets:
   update8Release:
     name: Update the 8.current release to {{ source "latest8Release" }}
     kind: yaml
     sourceid: latest8Release
     scmid: default
+    disableconditions: true
     spec:
       file: logstash-versions.yml
       key: "$.releases.'8.current'"
@@ -97,15 +150,28 @@ targets:
     kind: yaml
     sourceid: latest9Release
     scmid: default
+    disableconditions: true
     spec:
       file: logstash-versions.yml
       key: "$.releases.'9.current'"
+
+  update9PreviousRelease:
+    name: Update the 9.previous release to {{ source "latest9PreviousRelease" }}
+    kind: yaml
+    sourceid: latest9PreviousRelease
+    scmid: default
+    disableconditions: true
+    spec:
+      file: logstash-versions.yml
+      key: "$.releases.'9.previous'"
 
   update8Snapshot:
     name: Update the 8.current snapshot to {{ source "next8Patch" }}
     kind: yaml
     sourceid: next8Patch
     scmid: default
+    conditionids:
+      - snapshot8Image
     spec:
       file: logstash-versions.yml
       key: "$.snapshots.'8.current'"
@@ -115,15 +181,29 @@ targets:
     kind: yaml
     sourceid: next9Patch
     scmid: default
+    conditionids:
+      - snapshot9Image
     spec:
       file: logstash-versions.yml
       key: "$.snapshots.'9.current'"
+
+  update9PreviousSnapshot:
+    name: Update the 9.previous snapshot to {{ source "next9PreviousPatch" }}
+    kind: yaml
+    sourceid: next9PreviousPatch
+    scmid: default
+    conditionids:
+      - snapshot9PreviousImage
+    spec:
+      file: logstash-versions.yml
+      key: "$.snapshots.'9.previous'"
 
   updateMainSnapshot:
     name: Update the main snapshot to {{ source "main" }}
     kind: yaml
     sourceid: main
     scmid: default
+    disableconditions: true
     spec:
       file: logstash-versions.yml
       key: $.snapshots.main
@@ -136,6 +216,8 @@ actions:
     target:
       - update8Release
       - update9Release
+      - update9PreviousRelease
       - update8Snapshot
       - update9Snapshot
+      - update9PreviousSnapshot
       - updateMainSnapshot
